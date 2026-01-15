@@ -1,0 +1,168 @@
+<style>
+  /* Giao diện đóng khung */
+  .ap-wrapper {
+    background: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    padding: 25px;
+    border-radius: 8px;
+    max-width: 600px;
+    margin: 20px auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .ap-title {
+    text-align: center;
+    color: #0073aa;
+    margin-top: 0;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #f0f0f1;
+    padding-bottom: 10px;
+  }
+  .ap-group { margin-bottom: 15px; }
+  .ap-label { font-weight: 600; display: block; margin-bottom: 5px; color: #333; }
+  .ap-input, .ap-select {
+    width: 100%; padding: 10px;
+    border: 1px solid #ccc; border-radius: 4px;
+    box-sizing: border-box; font-size: 16px;
+  }
+  .ap-btn {
+    width: 100%; padding: 12px;
+    background: #0073aa; color: #fff;
+    border: none; border-radius: 4px;
+    font-size: 16px; font-weight: bold;
+    cursor: pointer; text-transform: uppercase;
+    transition: background 0.2s;
+  }
+  .ap-btn:hover { background: #005177; }
+  .ap-btn:active { transform: translateY(1px); }
+  
+  /* Kết quả */
+  .ap-result-box {
+    margin-top: 20px; padding: 15px;
+    background: #f6f7f7; border: 1px dashed #0073aa;
+    border-radius: 4px; display: none;
+  }
+  .ap-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .ap-money { font-weight: bold; color: #d63638; font-size: 1.1em; }
+  .ap-note { font-size: 0.9em; font-style: italic; color: #666; margin-top: 8px; border-top: 1px solid #ddd; padding-top: 8px; }
+</style>
+
+<div id="ap-calculator-container" class="ap-wrapper">
+  <h3 class="ap-title">Công Cụ Tính Án Phí & Tạm Ứng</h3>
+  
+  <div class="ap-group">
+    <label class="ap-label">Lĩnh vực tranh chấp:</label>
+    <select id="ap-field" class="ap-select">
+      <option value="ds">Dân sự, Hôn nhân GĐ</option>
+      <option value="kdtm">Kinh doanh thương mại</option>
+      <option value="ld">Lao động</option>
+    </select>
+  </div>
+
+  <div class="ap-group">
+    <label class="ap-label">Giá trị tranh chấp (VNĐ):</label>
+    <input type="text" id="ap-amount" class="ap-input" placeholder="Ví dụ: 100.000.000" autocomplete="off">
+  </div>
+
+  <button type="button" id="ap-calc-btn" class="ap-btn">Tính Kết Quả</button>
+
+  <div id="ap-result-area" class="ap-result-box">
+    <div class="ap-row">
+      <span>Án phí sơ thẩm:</span>
+      <span id="ap-res-fee" class="ap-money">0 ₫</span>
+    </div>
+    <div class="ap-row">
+      <span>Tạm ứng án phí:</span>
+      <span id="ap-res-advance" class="ap-money">0 ₫</span>
+    </div>
+    <div id="ap-res-note" class="ap-note"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // Hàm chạy khi trang đã tải xong
+  function initCalculator() {
+    const btn = document.getElementById('ap-calc-btn');
+    const inputAmount = document.getElementById('ap-amount');
+    
+    // Nếu không tìm thấy nút (do code chưa load), thử lại sau 0.5s
+    if (!btn) {
+      setTimeout(initCalculator, 500);
+      return;
+    }
+
+    // 1. Format số tiền khi nhập (Thêm dấu chấm)
+    inputAmount.addEventListener('input', function(e) {
+      let val = e.target.value.replace(/\D/g, '');
+      if (val) {
+        e.target.value = new Intl.NumberFormat('vi-VN').format(val);
+      } else {
+        e.target.value = '';
+      }
+    });
+
+    // 2. Sự kiện Click nút tính
+    btn.addEventListener('click', function() {
+      // Lấy giá trị
+      const field = document.getElementById('ap-field').value;
+      const amountStr = inputAmount.value.replace(/\./g, '').replace(/,/g, '');
+      const amount = parseFloat(amountStr);
+
+      if (isNaN(amount) || amount < 0) {
+        alert("Vui lòng nhập số tiền hợp lệ!");
+        return;
+      }
+
+      let fee = 0;
+      
+      // LOGIC TÍNH TOÁN
+      if (field === 'ds') { // Dân sự
+        if (amount <= 6000000) fee = 300000;
+        else if (amount <= 400000000) fee = amount * 0.05;
+        else if (amount <= 800000000) fee = 20000000 + (amount - 400000000) * 0.04;
+        else if (amount <= 2000000000) fee = 36000000 + (amount - 800000000) * 0.03;
+        else if (amount <= 4000000000) fee = 72000000 + (amount - 2000000000) * 0.02;
+        else fee = 112000000 + (amount - 4000000000) * 0.001;
+      } 
+      else if (field === 'kdtm') { // Kinh doanh TM
+        if (amount <= 60000000) fee = 3000000;
+        else if (amount <= 400000000) fee = amount * 0.05;
+        else if (amount <= 800000000) fee = 20000000 + (amount - 400000000) * 0.04;
+        else if (amount <= 2000000000) fee = 36000000 + (amount - 800000000) * 0.03;
+        else if (amount <= 4000000000) fee = 72000000 + (amount - 2000000000) * 0.02;
+        else fee = 112000000 + (amount - 4000000000) * 0.001;
+      } 
+      else if (field === 'ld') { // Lao động
+        if (amount <= 6000000) fee = 300000;
+        else if (amount <= 400000000) fee = amount * 0.03;
+        else if (amount <= 2000000000) fee = 12000000 + (amount - 400000000) * 0.02;
+        else fee = 44000000 + (amount - 2000000000) * 0.001;
+      }
+
+      // Tính tạm ứng
+      let advance = fee * 0.5;
+      let note = "";
+
+      // Kiểm tra điều kiện min 300k (Dân sự)
+      if (field === 'ds' && advance < 300000) {
+        advance = 300000;
+        note = "Lưu ý: Tạm ứng án phí dân sự tối thiểu là 300.000đ.";
+      }
+
+      // Hiển thị
+      document.getElementById('ap-result-area').style.display = 'block';
+      document.getElementById('ap-res-fee').innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(fee);
+      document.getElementById('ap-res-advance').innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(advance);
+      document.getElementById('ap-res-note').innerText = note;
+    });
+  }
+
+  // Khởi chạy an toàn
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCalculator);
+  } else {
+    initCalculator();
+  }
+})();
+</script>
